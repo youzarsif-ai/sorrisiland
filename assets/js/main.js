@@ -41,39 +41,26 @@
 
   /* ---------- Open / closed now (Europe/Rome) ---------- */
   // Opening hours in minutes from midnight. 0 = Sunday … 6 = Saturday.
+  // A closing time above 1440 means the venue closes after midnight, on the next calendar day.
   var HOURS = {
-    0: [630, 1440],                 // Domenica 10:30 – 24:00
-    1: null,                        // Lunedì chiuso
-    2: [960, 1440], 3: [960, 1440], 4: [960, 1440], 5: [960, 1440], 6: [960, 1440] // 16:00 – 24:00
+    0: [660, 1470],   // Domenica          11:00 – 00:30
+    1: null,          // Lunedì            chiuso
+    2: [1020, 1410],  // Martedì           17:00 – 23:30
+    3: [960, 1410],   // Mercoledì         16:00 – 23:30
+    4: [960, 1410],   // Giovedì           16:00 – 23:30
+    5: [960, 1500],   // Venerdì           16:00 – 01:00
+    6: [960, 1500]    // Sabato            16:00 – 01:00
   };
-  var HOLIDAY_HOURS = [630, 1440];  // Festivi: come la domenica
+  var DAY_NAMES = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
 
   function romeNow() {
     var parts = new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit",
-      hour: "2-digit", minute: "2-digit", hourCycle: "h23", weekday: "short"
+      timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit", hourCycle: "h23", weekday: "short"
     }).formatToParts(new Date());
     var p = {};
     parts.forEach(function (x) { p[x.type] = x.value; });
     var wd = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[p.weekday];
-    return { y: +p.year, m: +p.month, d: +p.day, wd: wd, min: (+p.hour) * 60 + (+p.minute) };
-  }
-
-  function easter(y) { // Gregorian computus → [month, day]
-    var a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4,
-        f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30,
-        i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7,
-        m = Math.floor((a + 11 * h + 22 * l) / 451), month = Math.floor((h + l - 7 * m + 114) / 31),
-        day = ((h + l - 7 * m + 114) % 31) + 1;
-    return [month, day];
-  }
-
-  function isHoliday(t) {
-    var fixed = ["1-1", "1-6", "4-25", "5-1", "6-2", "8-15", "11-1", "12-8", "12-25", "12-26"];
-    if (fixed.indexOf(t.m + "-" + t.d) !== -1) return true;
-    var e = easter(t.y);
-    var mon = new Date(Date.UTC(t.y, e[0] - 1, e[1] + 1)); // Pasquetta
-    return mon.getUTCMonth() + 1 === t.m && mon.getUTCDate() === t.d;
+    return { wd: wd, min: (+p.hour) * 60 + (+p.minute) };
   }
 
   function fmt(min) {
@@ -81,28 +68,41 @@
     return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
   }
 
+  // Returns { open, businessDay, closes } or { open: false, nextDay, opens, inDays }.
+  function openState(t) {
+    var yesterday = (t.wd + 6) % 7;
+    var y = HOURS[yesterday];
+    if (y && y[1] > 1440 && t.min < y[1] - 1440) {
+      return { open: true, businessDay: yesterday, closes: y[1] };
+    }
+    var today = HOURS[t.wd];
+    if (today && t.min >= today[0] && t.min < today[1]) {
+      return { open: true, businessDay: t.wd, closes: today[1] };
+    }
+    for (var i = 0; i < 7; i++) {
+      var d = (t.wd + i) % 7, h = HOURS[d];
+      if (h && (i > 0 || t.min < h[0])) return { open: false, nextDay: d, opens: h[0], inDays: i };
+    }
+    return { open: false };
+  }
+
   var status = document.getElementById("status");
   var statusText = document.getElementById("status-text");
   try {
     var t = romeNow();
-    var holiday = isHoliday(t);
-    var today = holiday ? HOLIDAY_HOURS : HOURS[t.wd];
+    var st = openState(t);
 
-    if (today && t.min >= today[0] && t.min < today[1]) {
+    if (st.open) {
       status.classList.add("is-open");
-      statusText.textContent = "Aperto ora · fino a mezzanotte";
-    } else if (today && t.min < today[0]) {
+      statusText.textContent = "Aperto ora · fino alle " + fmt(st.closes);
+    } else if (st.nextDay !== undefined) {
       status.classList.add("is-closed");
-      statusText.textContent = "Chiuso ora · apriamo oggi alle " + fmt(today[0]);
-    } else {
-      // Every open day runs until midnight, so the only remaining case is the Monday closure.
-      status.classList.add("is-closed");
-      statusText.textContent = "Oggi chiuso · riapriamo martedì alle 16:00";
+      var when = st.inDays === 0 ? "oggi" : st.inDays === 1 ? "domani" : DAY_NAMES[st.nextDay];
+      statusText.textContent = "Chiuso ora · apriamo " + when + " alle " + fmt(st.opens);
     }
 
-    var row = holiday
-      ? document.querySelector('#hours tr[data-days="0"]')
-      : document.querySelector('#hours tr[data-days*="' + t.wd + '"]');
+    var day = st.open ? st.businessDay : t.wd;
+    var row = document.querySelector('#hours tr[data-days*="' + day + '"]');
     if (row) row.classList.add("is-today");
   } catch (err) {
     /* leave the neutral label */

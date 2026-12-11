@@ -33,7 +33,7 @@ Then open http://localhost:8000.
 | Phone / WhatsApp | +39 380 469 5086 |
 | Email | info@sorrisiland.com · direzione@sorrisiland.com · amministratore@sorrisiland.com |
 | P.IVA | 01822470199 |
-| Hours | Tue–Sat 16:00–24:00 · Sun & holidays 10:30–24:00 · Mon closed |
+| Hours | Mon closed · Tue 17:00–23:30 · Wed–Thu 16:00–23:30 · Fri–Sat 16:00–01:00 · Sun 11:00–00:30 |
 
 Prices (ingressi, abbonamento, compleanni) come from the current sorrisiland.com pages.
 To change them, edit the matching section in `index.html`.

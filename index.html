@@ -49,8 +49,10 @@
       "addressCountry": "IT"
     },
     "openingHoursSpecification": [
-      { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Tuesday","Wednesday","Thursday","Friday","Saturday"], "opens": "16:00", "closes": "24:00" },
-      { "@type": "OpeningHoursSpecification", "dayOfWeek": "Sunday", "opens": "10:30", "closes": "24:00" }
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": "Tuesday", "opens": "17:00", "closes": "23:30" },
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Wednesday","Thursday"], "opens": "16:00", "closes": "23:30" },
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Friday","Saturday"], "opens": "16:00", "closes": "01:00" },
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": "Sunday", "opens": "11:00", "closes": "00:30" }
     ]
   }
   </script>
@@ -358,9 +360,11 @@
             <h3>I nostri orari</h3>
             <table class="hours" id="hours">
               <tbody>
-                <tr data-days="2,3,4,5,6"><th scope="row">Martedì – Sabato</th><td>16:00 – 24:00</td></tr>
-                <tr data-days="0"><th scope="row">Domenica e festivi</th><td>10:30 – 24:00</td></tr>
                 <tr data-days="1"><th scope="row">Lunedì</th><td>Chiuso</td></tr>
+                <tr data-days="2"><th scope="row">Martedì</th><td>17:00 – 23:30</td></tr>
+                <tr data-days="3,4"><th scope="row">Mercoledì – Giovedì</th><td>16:00 – 23:30</td></tr>
+                <tr data-days="5,6"><th scope="row">Venerdì – Sabato</th><td>16:00 – 01:00</td></tr>
+                <tr data-days="0"><th scope="row">Domenica</th><td>11:00 – 00:30</td></tr>
               </tbody>
             </table>
             <p class="note">Le prenotazioni online arriveranno presto: per ora chiamaci o scrivici su WhatsApp.</p>
